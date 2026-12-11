@@ -1,17 +1,46 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Music, VolumeX } from 'lucide-react'
 
 export default function MusicToggle() {
   const [isPlaying, setIsPlaying] = useState(false)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const hasStarted = useRef(false)
 
-  const toggle = () => {
-    if (!audioRef.current) {
-      const audio = new Audio(`${import.meta.env.BASE_URL}music/background.mp3`)
-      audio.loop = true
-      audioRef.current = audio
+  // Initialise the audio element once
+  useEffect(() => {
+    const audio = new Audio(`${import.meta.env.BASE_URL}music/background.mp3`)
+    audio.loop = true
+    audioRef.current = audio
+    return () => { audio.pause() }
+  }, [])
+
+  // Autoplay on the first user interaction anywhere on the page
+  useEffect(() => {
+    const startOnInteraction = () => {
+      if (hasStarted.current || !audioRef.current) return
+      hasStarted.current = true
+      audioRef.current.play().then(() => {
+        setIsPlaying(true)
+      }).catch(() => {})
+      // Remove listeners after first interaction
+      window.removeEventListener('click', startOnInteraction)
+      window.removeEventListener('keydown', startOnInteraction)
+      window.removeEventListener('touchstart', startOnInteraction)
     }
 
+    window.addEventListener('click', startOnInteraction)
+    window.addEventListener('keydown', startOnInteraction)
+    window.addEventListener('touchstart', startOnInteraction)
+
+    return () => {
+      window.removeEventListener('click', startOnInteraction)
+      window.removeEventListener('keydown', startOnInteraction)
+      window.removeEventListener('touchstart', startOnInteraction)
+    }
+  }, [])
+
+  const toggle = () => {
+    if (!audioRef.current) return
     if (isPlaying) {
       audioRef.current.pause()
       setIsPlaying(false)
